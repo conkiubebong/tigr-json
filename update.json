@@ -1,14 +1,25 @@
 {
   "name": "tigr-json",
   "description": "Bounded JSON object and array decoding for safe Tigr applications.",
-  "imports": ["tigr_json", "tigr_json_value"],
-  "verified_targets": ["windows-x64", "linux-x64"],
-  "latest": "v0.1.1",
+  "imports": [
+    "tigr_json",
+    "tigr_json_value"
+  ],
+  "verified_targets": [
+    "windows-x64"
+  ],
+  "latest": "v0.2.0",
   "versions": {
     "v0.1.1": {
       "url": "https://github.com/conkiubebong/tigr-json/releases/download/v0.1.1/tigr-json-v0.1.1.zip",
       "sha256": "6d8c170f4c1a5df4d7c07918c1bb0dd26c98a1da03d663083e0242f0b8974c68",
       "date": "2026-12-11",
+      "dependencies": {}
+    },
+    "v0.2.0": {
+      "url": "https://github.com/conkiubebong/tigr-json/releases/download/v0.2.0/tigr-json-v0.2.0.zip",
+      "sha256": "e7df91bf67141d17eed57b77f6e0ca07f4ebbb080e2937f0bd6d2a1cf4a171a3",
+      "date": "2026-12-12",
       "dependencies": {}
     }
   }
