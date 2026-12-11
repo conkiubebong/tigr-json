@@ -1,0 +1,46 @@
+# tests/test_json_value.tg: tigr_json_value against serde_json golden values (golden_json.tg).
+
+from tigr_json_value import *
+from testkit import *
+from golden_json import gj_cases
+
+
+def main() -> None:
+    t: SkT = SkT("tigr_json_value")
+    cases: list[str] = gj_cases()
+    for line in cases:
+        f: list[str] = sk_fields(line)
+        text: str = sk_text(f[0])
+        parses: bool = f[1] == "1"
+        label: str = f[0]
+        if len(label) > 40:
+            label = label[0:40] + "..."
+        raw: list[int] = sk_bytes(f[0])
+        buf: list[u8] = []
+        for b in raw:
+            buf.append(u8(b))
+        r: SjResult = sj_parse_bytes(buf)
+        t.eq_bool("parse " + label, r.ok, parses)
+        if parses and r.ok:
+            t.eq_str("compact " + label, sk_hex_of_text(sj_dumps(r.val)), f[2])
+            t.eq_str("pretty " + label, sk_hex_of_text(sj_dumps_pretty(r.val)), f[3])
+    # same through the byte entry (invalid UTF-8 and NUL are rejected)
+    bad: list[u8] = [u8(34), u8(255), u8(34)]
+    t.ok("from_slice rejects invalid UTF-8", not sj_parse_bytes(bad).ok)
+    nul: list[u8] = [u8(49), u8(0)]
+    t.ok("from_slice rejects NUL", not sj_parse_bytes(nul).ok)
+    good: list[u8] = [u8(91), u8(49), u8(93)]
+    t.ok("from_slice accepts [1]", sj_parse_bytes(good).ok)
+    # struct objects keep field order
+    s: SjVal = sj_struct()
+    sj_set(s, "z", sj_int(1))
+    sj_set(s, "a", sj_str("x"))
+    t.eq_str("struct order", sj_dumps(s), "{\"z\":1,\"a\":\"x\"}")
+    m: SjVal = sj_map()
+    sj_set(m, "z", sj_int(1))
+    sj_set(m, "a", sj_str("x"))
+    t.eq_str("map order", sj_dumps(m), "{\"a\":\"x\",\"z\":1}")
+    t.finish()
+
+
+main()

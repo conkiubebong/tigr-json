@@ -1,0 +1,86 @@
+# tests/testkit.tg
+#
+# Check counter and hex helpers shared by the test_*.tg programs of core/store and core/account.
+# A test makes one SkT, calls the eq_* / ok methods and ends with finish(), which prints
+# `<name>: passed=N failed=M` and exits with status 1 when M is not 0. Failures print
+# `FAIL <check>: got=... want=...`; passes are silent.
+
+import sys
+from hexcodec import hex_to_bytes, bytes_to_hex
+
+
+class SkT:
+    name: str
+    passed: int
+    failed: int
+
+    def __init__(self, name: str) -> None:
+        self.name = name
+        self.passed = 0
+        self.failed = 0
+
+    def ok(self, check: str, cond: bool) -> None:
+        if cond:
+            self.passed += 1
+        else:
+            self.failed += 1
+            print("FAIL " + check)
+
+    def eq_int(self, check: str, got: int, want: int) -> None:
+        if got == want:
+            self.passed += 1
+        else:
+            self.failed += 1
+            print("FAIL " + check + ": got=" + str(got) + " want=" + str(want))
+
+    def eq_str(self, check: str, got: str, want: str) -> None:
+        if got == want:
+            self.passed += 1
+        else:
+            self.failed += 1
+            print("FAIL " + check + ": got=" + got + " want=" + want)
+
+    def eq_bool(self, check: str, got: bool, want: bool) -> None:
+        if got == want:
+            self.passed += 1
+        else:
+            self.failed += 1
+            print("FAIL " + check + ": got=" + str(got) + " want=" + str(want))
+
+    def finish(self) -> None:
+        print(self.name + ": passed=" + str(self.passed) + " failed=" + str(self.failed))
+        if self.failed != 0:
+            sys.exit(1)
+
+
+def sk_text(hexed: str) -> str:
+    """The str whose UTF-8 bytes are the given hex (golden files carry text as hex)."""
+    raw: list[int] = hex_to_bytes(hexed)
+    buf: list[u8] = []
+    for b in raw:
+        buf.append(u8(b))
+    return buf.decode_utf8()
+
+
+def sk_hex_of_text(text: str) -> str:
+    z: list[u8] = text.encode_utf8z()
+    raw: list[int] = []
+    i: int = 0
+    n: int = len(z) - 1
+    while i < n:
+        raw.append(int(z[i]))
+        i += 1
+    return bytes_to_hex(raw)
+
+
+def sk_bytes(hexed: str) -> list[int]:
+    return hex_to_bytes(hexed)
+
+
+def sk_to_hex(data: list[int]) -> str:
+    return bytes_to_hex(data)
+
+
+def sk_fields(line: str) -> list[str]:
+    """Splits a golden line at `|`."""
+    return line.split("|")

@@ -11,6 +11,10 @@ Bounded JSON object and array decoder for local configuration and diagnostics.
 
 Distribution `tigr-json` exposes import `tigr_json` with no Tigr module dependencies. The interpreter and native builds are tested on Windows x64 and glibc Linux x64.
 
+## Value tree and writer (tigr_json_value)
+
+`tigr_json_value` parses into a tree (`sj_parse`, `sj_parse_bytes`), builds values (`sj_map`, `sj_struct`, `sj_arr`, `sj_str`, `sj_int`...), writes compact or pretty text (`sj_dumps`, `sj_dumps_pretty`) exactly as serde_json does (sorted Map keys, struct field order, string escapes, shortest float text, 127-level depth limit), and offers serde-like typed readers (`SjDec`, `sj_dec_*`). Golden tests in `tests/` come from serde_json 1.0.
+
 ## Install
 
 ```sh

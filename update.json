@@ -1,7 +1,7 @@
 {
   "name": "tigr-json",
   "description": "Bounded JSON object and array decoding for safe Tigr applications.",
-  "imports": ["tigr_json"],
+  "imports": ["tigr_json", "tigr_json_value"],
   "verified_targets": ["windows-x64", "linux-x64"],
   "latest": "v0.1.1",
   "versions": {

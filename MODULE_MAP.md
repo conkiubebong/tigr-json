@@ -20,16 +20,18 @@ The source signatures below were generated from the .tg source tree for **tigr-j
 
 ## Public API
 
-- `tigr_json.tg` — `boolean(self, key: str, fallback: bool)`
-- `tigr_json.tg` — `has(self, key: str)`
-- `tigr_json.tg` — `integer(self, key: str, fallback: int)`
-- `tigr_json.tg` — `parse_array(source: str, max_bytes: int = 1048576, max_depth: int = 32)`
-- `tigr_json.tg` — `parse_object(source: str, max_bytes: int = 1048576, max_depth: int = 32)`
-- `tigr_json.tg` — `raw(self, index: int, fallback: str)`
-- `tigr_json.tg` — `raw(self, key: str, fallback: str)`
-- `tigr_json.tg` — `size(self)`
-- `tigr_json.tg` — `text(self, key: str, fallback: str)`
+- `tigr_json.tg` â€” `boolean(self, key: str, fallback: bool)`
+- `tigr_json.tg` â€” `has(self, key: str)`
+- `tigr_json.tg` â€” `integer(self, key: str, fallback: int)`
+- `tigr_json.tg` â€” `parse_array(source: str, max_bytes: int = 1048576, max_depth: int = 32)`
+- `tigr_json.tg` â€” `parse_object(source: str, max_bytes: int = 1048576, max_depth: int = 32)`
+- `tigr_json.tg` â€” `raw(self, index: int, fallback: str)`
+- `tigr_json.tg` â€” `raw(self, key: str, fallback: str)`
+- `tigr_json.tg` â€” `size(self)`
+- `tigr_json.tg` â€” `text(self, key: str, fallback: str)`
 
 ## Dependencies
 
 - No import edges found.
+
+- `tigr_json_value.tg`: JSON value tree, serde_json-compatible parser and compact/pretty writer, typed readers (import `tigr_json_value`).
