@@ -1,6 +1,16 @@
 # Module map
 
-Generated from the current .tg source tree for **tigr-json**.
+## Capabilities
+
+Distribution `tigr-json` installs with `daomai install tigr-json` and exposes `import tigr_json`. The source is `tigr_json.tg` and has no module dependencies. See the [README consumer example](README.md#import).
+
+| Capability | Public API | Verified targets |
+| --- | --- | --- |
+| Validate complete JSON containers and enforce UTF-8 size and nesting bounds | `parse_object`, `parse_array` | Windows x64, glibc Linux x64 |
+| Decode Unicode strings and signed integers with a caller-provided fallback | `JsonObject.text`, `JsonObject.integer`, `JsonObject.boolean` | Windows x64, glibc Linux x64 |
+| Inspect raw nested tokens and enumerate array size | `JsonObject.has`, `JsonObject.raw`, `JsonArray.raw`, `JsonArray.size` | Windows x64, glibc Linux x64 |
+
+The source signatures below were generated from the .tg source tree for **tigr-json**.
 
 - Distribution/import identifiers: `tigr_json`
 

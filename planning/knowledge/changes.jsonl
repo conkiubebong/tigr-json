@@ -1,0 +1,1 @@
+{"ticket":"ONO-0526","summary":"Require complete JSON containers, validate Unicode surrogate sequences, count actual UTF-8 input bytes, and preserve fallback behavior for out-of-range integers."}

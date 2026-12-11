@@ -19,4 +19,39 @@ assert items.error_code == 0 and items.size() == 3
 assert items.raw(1, "") == '{"ready":true}'
 assert parse_array('[1,]').error_code != 0
 print("tigr-json probe passed")
-print("tigr-json probe passed")
+
+# Complete documents, including the empty-container paths.
+assert parse_object(" \t{}\r\n").error_code == 0
+assert parse_array(" \n[]\t").error_code == 0
+assert parse_object("{}{}").error_code != 0
+assert parse_object('{"x":1} false').error_code != 0
+assert parse_array("[] []").error_code != 0
+assert parse_array("[1]" + chr(11)).error_code != 0
+
+# Surrogate pair decoding also controls object member equality.
+assert parse_object('{"name":"\\uD834\\uDD1E"}').text("name", "") == chr(119070)
+assert parse_object('{"\\ud83d\\udc2f":true}').boolean(chr(128047), False)
+assert parse_object('{"' + chr(128047) + '":true,"\\ud83d\\udc2f":false}').error_code != 0
+assert parse_object('{"name":"\\uD834"}').error_code != 0
+assert parse_object('{"\\uDD1E":true}').error_code != 0
+assert parse_array('["\\uD834\\uD834"]').error_code != 0
+assert parse_array('[{"nested":["\\uDD1E"]}]').error_code != 0
+assert parse_array('["\\uD834\\uDD1E"]').error_code == 0
+
+text_bytes = '["' + chr(128047) + '"]'
+assert parse_array(text_bytes, 8).error_code == 0
+assert parse_array(text_bytes, 7).error_code != 0
+key_bytes = '{"' + chr(233) + '":0}'
+assert parse_object(key_bytes, 8).error_code == 0
+assert parse_object(key_bytes, 7).error_code != 0
+
+numbers = parse_object('{"max":9223372036854775807,"min":-9223372036854775808,"above":9223372036854775808,"below":-9223372036854775809,"large":123456789012345678909,"exponent":1e4}')
+assert numbers.error_code == 0
+assert numbers.integer("max", 17) == 9223372036854775807
+assert numbers.integer("min", 17) == -9223372036854775807 - 1
+assert numbers.integer("above", 17) == 17
+assert numbers.integer("below", 17) == 17
+assert numbers.integer("large", 17) == 17
+assert numbers.integer("exponent", 17) == 17
+assert numbers.raw("above", "") == "9223372036854775808"
+print("PASS complete documents, surrogate pairs, byte limits and signed integer boundaries")

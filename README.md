@@ -2,6 +2,15 @@
 
 Bounded JSON object and array decoder for local configuration and diagnostics.
 
+## Capabilities
+
+- Validate one complete JSON object or array at a time, including nested syntax, with `parse_object` or `parse_array`.
+- Inspect nested JSON without reserializing it. `JsonObject.raw` and `JsonArray.raw` preserve original value tokens.
+- Read strings, booleans and signed 64-bit integers from an object. Unicode surrogate pairs decode to a single scalar. Integers outside the signed range return the supplied fallback.
+- Limit input by UTF-8 byte length and nesting depth. Both APIs report errors through `error_code`.
+
+Distribution `tigr-json` exposes import `tigr_json` with no Tigr module dependencies. The interpreter and native builds are tested on Windows x64 and glibc Linux x64.
+
 ## Install
 
 ```sh
@@ -27,7 +36,7 @@ print(items.raw(1, ""))
 
 This prints `{"ready":true}`. Check `error_code` first (`0` means success). A JSON `null` is a present member with raw token `"null"`. Typed accessors use the caller's fallback for `null`.
 
-The parsers enforce a source-size limit and nesting limit. `parse_object` rejects duplicate keys in the top-level object. This release stops parsing at the first top-level closing delimiter and does not validate trailing input. Use it only when the input is already framed as one JSON object or array.
+The parsers accept JSON whitespace after the closing delimiter and reject any other trailing input. They reject unpaired UTF-16 surrogates in escapes. `parse_object` also rejects duplicate decoded keys in the top-level object. Nested object values remain raw tokens. Parse a nested token separately if your application needs the same top-level duplicate-key policy for it. See [RFC 8259](https://www.rfc-editor.org/rfc/rfc8259.html).
 
 ## License
 
@@ -44,7 +53,7 @@ Import `parse_object`, `parse_array`, `JsonObject` and `JsonArray` from `tigr_js
 | `JsonObject.has(key)` | Check whether a member exists after successful parsing. |
 | `JsonObject.raw(key, fallback)` | Read the original token, including quotes for strings, or the fallback for lookup failure. |
 | `JsonObject.text(key, fallback)` | Decode a JSON string with escape processing, or return the fallback for a missing or non-string value. |
-| `JsonObject.integer(key, fallback)` | Decode a signed decimal integer within Tigr's integer range. Other number forms, including fractional and exponent tokens, use the fallback. The conversion does not provide a separate overflow status. |
+| `JsonObject.integer(key, fallback)` | Decode a signed decimal integer within the 64-bit range. Out-of-range, fractional, exponent, and non-integer tokens use the fallback. |
 | `JsonObject.boolean(key, fallback)` | Decode `true` or `false`, or return the fallback for a missing or non-boolean value. |
 | `JsonArray` | Holds `error_code` and `values: list[str]` containing the element tokens. |
 | `JsonArray.size()` | Count elements after successful parsing. Return zero on parse error. |

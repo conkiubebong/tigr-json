@@ -1,0 +1,15 @@
+id: ONO-0526
+component: tigr-json
+objective: Enforce JSON document boundaries, Unicode scalar strings, UTF-8 limits and checked integer access.
+branch: main
+scope:
+  - tigr_json.tg
+  - tests/
+  - README.md
+  - MODULE_MAP.md
+  - planning/
+acceptance:
+  - Validate ASCII and Unicode JSON object and array documents in interpreter and native modes.
+  - Verify trailing input, surrogate pairs and out-of-range integer regressions.
+  - Compare applicable JSONTestSuite fixtures and run tigr-anything MCP and native CLI integration.
+publication: local main only unless the owner authorizes release

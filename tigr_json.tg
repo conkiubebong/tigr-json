@@ -1,4 +1,4 @@
-"""Bounded top-level JSON object decoder for local Tigr applications."""
+"""Bounded JSON object and array decoder for local Tigr applications."""
 
 
 class JsonObject:
@@ -8,6 +8,7 @@ class JsonObject:
     error_code: int
 
     def __init__(self) -> None:
+        """Initialize an empty successful object result."""
         self.values = {}
         self.error_code = 0
 
@@ -37,13 +38,17 @@ class JsonObject:
         start: int = 1 if negative else 0
         if start == len(token):
             return fallback
+        # Accumulate negatively so the minimum signed integer fits as well.
         value: int = 0
+        max_digit: int = 8 if negative else 7
         for index in range(start, len(token)):
             digit: int = ord(token[index]) - 48
             if digit < 0 or digit > 9:
                 return fallback
-            value = value * 10 + digit
-        return -value if negative else value
+            if value < -922337203685477580 or (value == -922337203685477580 and digit > max_digit):
+                return fallback
+            value = value * 10 - digit
+        return value if negative else -value
 
     def boolean(self, key: str, fallback: bool) -> bool:
         """Decode a JSON boolean member, otherwise return fallback."""
@@ -62,6 +67,7 @@ class JsonArray:
     error_code: int
 
     def __init__(self) -> None:
+        """Initialize an empty successful array result."""
         self.values = []
         self.error_code = 0
 
@@ -84,6 +90,27 @@ def _skip_space(source: str, index: int) -> int:
     return index
 
 
+def _fits_utf8(source: str, max_bytes: int) -> bool:
+    characters: int = len(source)
+    if max_bytes <= 0 or characters > max_bytes:
+        return False
+    if characters <= max_bytes // 4:
+        return True
+    remaining: int = max_bytes
+    for char in source:
+        code: int = ord(char)
+        remaining -= 1
+        if code >= 128:
+            remaining -= 1
+            if code >= 2048:
+                remaining -= 1
+                if code >= 65536:
+                    remaining -= 1
+        if remaining < 0:
+            return False
+    return True
+
+
 def _hex_value(char: str) -> int:
     code: int = ord(char)
     if code >= 48 and code <= 57:
@@ -95,13 +122,41 @@ def _hex_value(char: str) -> int:
     return -1
 
 
+def _hex4(source: str, start: int) -> int:
+    if len(source) - start < 4:
+        return -1
+    value: int = 0
+    for index in range(start, start + 4):
+        digit: int = _hex_value(source[index])
+        if digit < 0:
+            return -1
+        value = value * 16 + digit
+    return value
+
+
+def _unicode_escape(source: str, marker: int) -> int:
+    value: int = _hex4(source, marker + 1)
+    if 55296 <= value <= 56319:
+        following: int = marker + 5
+        if source[following:following + 2] != "\\u":
+            return -1
+        tail: int = _hex4(source, following + 2)
+        if tail < 56320 or tail > 57343:
+            return -1
+        return 65536 + (value - 55296) * 1024 + tail - 56320
+    if 56320 <= value <= 57343:
+        return -1
+    return value
+
+
 def _scan_string(source: str, start: int) -> int:
     index: int = start + 1
     while index < len(source):
         char: str = source[index]
         if char == '"':
             return index + 1
-        if ord(char) < 32:
+        code: int = ord(char)
+        if code < 32 or 55296 <= code <= 57343:
             return -1
         if char == "\\":
             index += 1
@@ -109,12 +164,10 @@ def _scan_string(source: str, start: int) -> int:
                 return -1
             escaped: str = source[index]
             if escaped == "u":
-                if index + 4 >= len(source):
+                value: int = _unicode_escape(source, index)
+                if value < 0:
                     return -1
-                for offset in range(1, 5):
-                    if _hex_value(source[index + offset]) < 0:
-                        return -1
-                index += 4
+                index += 10 if value >= 65536 else 4
             elif escaped not in '"\\/bfnrt':
                 return -1
         index += 1
@@ -202,43 +255,45 @@ def _valid_number(token: str) -> bool:
 
 
 def _decode_string(token: str, fallback: str) -> str:
-    result: str = ""
+    result: list[str] = []
     index: int = 1
     end: int = len(token) - 1
     while index < end:
         char: str = token[index]
         if char != "\\":
-            result += char
+            result.append(char)
             index += 1
             continue
         index += 1
+        if index >= end:
+            return fallback
         escaped: str = token[index]
         if escaped == "n":
-            result += "\n"
+            result.append("\n")
         elif escaped == "r":
-            result += "\r"
+            result.append("\r")
         elif escaped == "t":
-            result += "\t"
+            result.append("\t")
         elif escaped == "b":
-            result += chr(8)
+            result.append(chr(8))
         elif escaped == "f":
-            result += chr(12)
+            result.append(chr(12))
         elif escaped == "u":
-            value: int = 0
-            for offset in range(1, 5):
-                value = value * 16 + _hex_value(token[index + offset])
-            result += chr(value)
-            index += 4
+            value: int = _unicode_escape(token, index)
+            if value < 0:
+                return fallback
+            result.append(chr(value))
+            index += 10 if value >= 65536 else 4
         else:
-            result += escaped
+            result.append(escaped)
         index += 1
-    return result
+    return "".join(result)
 
 
 def parse_object(source: str, max_bytes: int = 1048576, max_depth: int = 32) -> JsonObject:
     """Parse a bounded top-level JSON object; error_code is non-zero on failure."""
     result: JsonObject = JsonObject()
-    if len(source) > max_bytes or max_bytes <= 0 or max_depth < 1:
+    if max_depth < 1 or not _fits_utf8(source, max_bytes):
         result.error_code = 1
         return result
     index: int = _skip_space(source, 0)
@@ -247,6 +302,8 @@ def parse_object(source: str, max_bytes: int = 1048576, max_depth: int = 32) -> 
         return result
     index = _skip_space(source, index + 1)
     if index < len(source) and source[index] == "}":
+        if _skip_space(source, index + 1) != len(source):
+            result.error_code = 10
         return result
     while index < len(source):
         if source[index] != '"':
@@ -272,6 +329,8 @@ def parse_object(source: str, max_bytes: int = 1048576, max_depth: int = 32) -> 
         result.values[key] = source[value_start:value_end]
         index = _skip_space(source, value_end)
         if index < len(source) and source[index] == "}":
+            if _skip_space(source, index + 1) != len(source):
+                result.error_code = 10
             return result
         if index >= len(source) or source[index] != ",":
             result.error_code = 8
@@ -284,7 +343,7 @@ def parse_object(source: str, max_bytes: int = 1048576, max_depth: int = 32) -> 
 def parse_array(source: str, max_bytes: int = 1048576, max_depth: int = 32) -> JsonArray:
     """Parse a bounded top-level JSON array into raw element tokens."""
     result: JsonArray = JsonArray()
-    if len(source) > max_bytes or max_bytes <= 0 or max_depth < 1:
+    if max_depth < 1 or not _fits_utf8(source, max_bytes):
         result.error_code = 1
         return result
     index: int = _skip_space(source, 0)
@@ -293,6 +352,8 @@ def parse_array(source: str, max_bytes: int = 1048576, max_depth: int = 32) -> J
         return result
     index = _skip_space(source, index + 1)
     if index < len(source) and source[index] == "]":
+        if _skip_space(source, index + 1) != len(source):
+            result.error_code = 6
         return result
     while index < len(source):
         value_end: int = _scan_value(source, index, 1, max_depth)
@@ -302,6 +363,8 @@ def parse_array(source: str, max_bytes: int = 1048576, max_depth: int = 32) -> J
         result.values.append(source[index:value_end])
         index = _skip_space(source, value_end)
         if index < len(source) and source[index] == "]":
+            if _skip_space(source, index + 1) != len(source):
+                result.error_code = 6
             return result
         if index >= len(source) or source[index] != ",":
             result.error_code = 4
