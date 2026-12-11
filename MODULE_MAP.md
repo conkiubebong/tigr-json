@@ -35,3 +35,4 @@ The source signatures below were generated from the .tg source tree for **tigr-j
 - No import edges found.
 
 - `tigr_json_value.tg`: JSON value tree, serde_json-compatible parser and compact/pretty writer, typed readers (import `tigr_json_value`).
+- `tigr_json_value.tg` binary32 and typed-reader additions: `sj_f32`, `sj_f32_text`, `sj_f64`, `sj_dec_float`, `sj_dec_f32`, `sj_dec_u16`, `sj_dec_u8`, `sj_dec_usize`, `sj_dec_enum`, `sj_is_null`.

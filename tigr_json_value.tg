@@ -29,6 +29,10 @@ SJ_OBJ: int = 6
 
 SJ_MAX_DEPTH: int = 127
 
+# A binary32 number built with sj_f32(): written as serde_json prints an f32 (shortest text that reads
+# back to the same f32). Never produced by the parser, which reads every float as f64.
+SJ_F32: int = 7
+
 
 class SjVal:
     kind: int
@@ -639,6 +643,8 @@ def sj_write(v: SjVal, parts: list[str]) -> None:
         parts.append(v.num)
     elif k == SJ_FLOAT:
         parts.append(sj_float_text(v.num))
+    elif k == SJ_F32:
+        parts.append(v.num)
     elif k == SJ_STR:
         parts.append(sj_quote(v.s))
     elif k == SJ_ARR:
@@ -863,3 +869,211 @@ def sj_dec_only(d: SjDec, obj: SjVal, allowed: list[str]) -> None:
                 found = True
         if not found:
             d.ok = False
+
+
+# ---- binary32 numbers and more typed readers (added in v0.3.0) ------------------------------
+
+def _sj_f32_digits(x: float) -> list[str]:
+    """Shortest decimal digits of a positive double as [digits, exp10]: the value is
+    `int(digits) * 10 ** exp10`. Reads the text of `str(x)` (the shortest f64 text)."""
+    s: str = str(x)
+    exp: int = 0
+    mant: str = s
+    epos: int = s.find("e")
+    if epos >= 0:
+        mant = s[0:epos]
+        exp = int(s[epos + 1:])
+    dot: int = mant.find(".")
+    digits: str = mant
+    if dot >= 0:
+        digits = mant[0:dot] + mant[dot + 1:]
+        exp -= len(mant) - dot - 1
+    a: int = 0
+    while a < len(digits) - 1 and digits[a] == "0":
+        a += 1
+    digits = digits[a:]
+    b: int = len(digits)
+    while b > 1 and digits[b - 1] == "0":
+        b -= 1
+        exp += 1
+    digits = digits[0:b]
+    return [digits, str(exp)]
+
+
+def _sj_round_digits(digits: str, exp: int, nd: int) -> list[str]:
+    """Round a digit string to `nd` digits, ties to even; the value stays `digits * 10 ** exp`."""
+    if len(digits) <= nd:
+        return [digits, str(exp)]
+    head: str = digits[0:nd]
+    rest: str = digits[nd:]
+    up: bool = False
+    first: int = ord(rest[0]) - 48
+    if first > 5:
+        up = True
+    elif first == 5:
+        tail_nonzero: bool = False
+        for i in range(1, len(rest)):
+            if rest[i] != "0":
+                tail_nonzero = True
+        if tail_nonzero:
+            up = True
+        else:
+            up = (ord(head[nd - 1]) - 48) % 2 == 1
+    e: int = exp + len(rest)
+    if up:
+        n: int = int(head) + 1
+        head = str(n)
+        if len(head) > nd:
+            head = head[0:nd]
+            e += 1
+    return [head, str(e)]
+
+
+def _sj_f32_layout(digits: str, k: int, hi: int) -> str:
+    """Lay out `digits * 10 ** k` as serde_json 1.0.157 prints an f32: plain notation while the
+    decimal exponent is at most `hi` (13) and down to 1e-6, else `1e-7` / `1.5e+30`."""
+    length: int = len(digits)
+    kk: int = length + k
+    if k >= 0 and kk <= hi:
+        return digits + "0" * k + ".0"
+    if kk > 0 and kk <= hi:
+        return digits[0:kk] + "." + digits[kk:]
+    if kk > -6 and kk <= 0:
+        return "0." + "0" * (0 - kk) + digits
+    e: int = kk - 1
+    es: str = str(e)
+    if e >= 0:
+        es = "+" + es
+    if length == 1:
+        return digits + "e" + es
+    return digits[0:1] + "." + digits[1:] + "e" + es
+
+
+def sj_f32_text(x: float) -> str:
+    """The text serde_json prints for an `f32` whose value is held in `x` (a float that is
+    exactly a binary32 value): the shortest decimal that reads back as the same f32, laid out
+    (`1.7`, `100.0`, `1e-7`, `1.5e+30`). NaN and infinities print `null`."""
+    if x != x:
+        return "null"
+    if x > 3.4028234663852886e38 or x < -3.4028234663852886e38:
+        return "null"
+    sign: str = ""
+    v: float = x
+    if f32_bits(x) >= 2147483648:
+        sign = "-"
+        v = -x
+    if v == 0.0:
+        return sign + "0.0"
+    target: int = f32_bits(v)
+    base: list[str] = _sj_f32_digits(v)
+    digits: str = ""
+    exp: int = 0
+    nd: int = 1
+    while nd <= 9:
+        r: list[str] = _sj_round_digits(base[0], int(base[1]), nd)
+        if f32_bits(float(r[0] + "e" + r[1])) == target:
+            digits = r[0]
+            exp = int(r[1])
+            break
+        up: int = int(r[0]) + 1
+        down: int = int(r[0]) - 1
+        found: bool = False
+        if up > 0 and f32_bits(float(str(up) + "e" + r[1])) == target:
+            digits = str(up)
+            exp = int(r[1])
+            found = True
+        if not found and down > 0 and f32_bits(float(str(down) + "e" + r[1])) == target:
+            digits = str(down)
+            exp = int(r[1])
+            found = True
+        if found:
+            break
+        nd += 1
+    if digits == "":
+        digits = base[0]
+        exp = int(base[1])
+    while len(digits) > 1 and digits[len(digits) - 1] == "0":
+        digits = digits[0:len(digits) - 1]
+        exp += 1
+    return sign + _sj_f32_layout(digits, exp, 13)
+
+
+def sj_f32(x: float) -> SjVal:
+    """A JSON number from an `f32` value (held in a float). Written with `sj_f32_text`; NaN and
+    infinities become null like serde_json does."""
+    if x != x or x > 3.4028234663852886e38 or x < -3.4028234663852886e38:
+        return sj_null()
+    v: SjVal = SjVal(SJ_F32)
+    v.num = sj_f32_text(x)
+    return v
+
+
+def sj_f64(x: float) -> SjVal:
+    """A JSON number from an `f64` (shortest round-trip text); NaN and infinities become null."""
+    if x != x or x > 1.7976931348623157e308 or x < -1.7976931348623157e308:
+        return sj_null()
+    v: SjVal = SjVal(SJ_FLOAT)
+    v.num = str(x)
+    return v
+
+
+def sj_dec_float(d: SjDec, obj: SjVal, key: str, required: bool, default: float) -> float:
+    """An `f64` field: any JSON number (integers included) reads as a float; absent -> default
+    (or failure when required); null or another type -> failure."""
+    i: int = sj_find(obj, key)
+    if i < 0:
+        if required:
+            d.ok = False
+        return default
+    v: SjVal = obj.items[i]
+    if v.kind != SJ_INT and v.kind != SJ_FLOAT:
+        d.ok = False
+        return default
+    return float(v.num)
+
+
+def sj_dec_f32(d: SjDec, obj: SjVal, key: str, required: bool, default: float) -> float:
+    """An `f32` field: any JSON number, rounded to binary32 (serde_json reads it as f64 and casts)."""
+    x: float = sj_dec_float(d, obj, key, required, default)
+    return f32_from_bits(f32_bits(x))
+
+
+def sj_dec_u16(d: SjDec, obj: SjVal, key: str, required: bool, default: int) -> int:
+    """A `u16` field."""
+    return sj_dec_uint(d, obj, key, required, default, 65535)
+
+
+def sj_dec_u8(d: SjDec, obj: SjVal, key: str, required: bool, default: int) -> int:
+    """A `u8` field."""
+    return sj_dec_uint(d, obj, key, required, default, 255)
+
+
+def sj_dec_usize(d: SjDec, obj: SjVal, key: str, required: bool, default: int) -> int:
+    """A `usize` field (same range as `sj_dec_u64`)."""
+    return sj_dec_u64(d, obj, key, required, default)
+
+
+def sj_dec_enum(d: SjDec, obj: SjVal, key: str, default: str, allowed: list[str], other: str) -> str:
+    """A unit-variant enum written as a string. Absent -> default. A string in `allowed` is
+    returned; any other string is a failure unless `other` is non-empty (the variant marked
+    `#[serde(other)]`), which is then returned. A non-string is a failure."""
+    i: int = sj_find(obj, key)
+    if i < 0:
+        return default
+    v: SjVal = obj.items[i]
+    if v.kind != SJ_STR:
+        d.ok = False
+        return default
+    for a in allowed:
+        if a == v.s:
+            return v.s
+    if other != "":
+        return other
+    d.ok = False
+    return default
+
+
+def sj_is_null(obj: SjVal, key: str) -> bool:
+    """True when the member is present and JSON null (an `Option` field reading `None`)."""
+    i: int = sj_find(obj, key)
+    return i >= 0 and obj.items[i].kind == SJ_NULL

@@ -1,0 +1,104 @@
+# tests/test_f32.tg: the binary32 writer and the typed readers added in v0.3.0, against serde_json 1.x.
+# Run: daomai run tests/test_f32.tg tests   (the argument is the folder holding the golden files)
+
+import fs
+import sys
+from tigr_json_value import *
+
+
+def hexf(v: float) -> str:
+    """8 hex digits of the binary32 pattern."""
+    digits: str = "0123456789abcdef"
+    b: int = f32_bits(v)
+    out: str = ""
+    for k in range(8):
+        out += digits[(b >> (28 - 4 * k)) & 15]
+    return out
+
+
+def bits_float(h: str) -> float:
+    """The float of a binary32 pattern given as hex."""
+    v: int = 0
+    for ch in h:
+        c: int = ord(ch)
+        d: int = c - 48
+        if c >= 97:
+            d = c - 87
+        v = v * 16 + d
+    return f32_from_bits(v)
+
+
+def decode(text: str) -> str:
+    """Read the test struct the way the golden generator's serde struct does."""
+    r: SjResult = sj_parse(text)
+    if not r.ok or r.val.kind != SJ_OBJ:
+        return "err"
+    d: SjDec = SjDec()
+    o: SjVal = r.val
+    f: float = sj_dec_f32(d, o, "f", False, 1.5)
+    g: float = sj_dec_float(d, o, "g", False, 2.5)
+    u: int = sj_dec_u16(d, o, "u", False, 7)
+    b: int = sj_dec_u8(d, o, "b", False, 9)
+    n: int = sj_dec_usize(d, o, "n", False, 11)
+    k: str = sj_dec_enum(d, o, "k", "A", ["a", "b"], "Other")
+    if k == "a":
+        k = "A"
+    if k == "b":
+        k = "B"
+    opt: str = "None"
+    if sj_has(o, "o"):
+        ov: SjVal = sj_get(o, "o")
+        if ov.kind == SJ_STR:
+            opt = "Some(" + sj_quote(ov.s) + ")"
+        elif ov.kind != SJ_NULL:
+            d.ok = False
+    if not d.ok:
+        return "err"
+    return "ok f=" + hexf(f) + " g=" + sj_dumps(sj_f64(g)) + " u=" + str(u) + " b=" + str(b) + " n=" + str(n) + " k=" + k + " o=" + opt
+
+
+def main() -> None:
+    dir: str = "tests"
+    if len(sys.argv) > 1:
+        dir = sys.argv[1]
+    passed: int = 0
+    failed: int = 0
+    for line in fs.read_text(dir + "/golden_f32.txt").split("\n"):
+        if line == "":
+            continue
+        h: str = line[0:8]
+        want: str = line[9:]
+        got: str = sj_dumps(sj_f32(bits_float(h)))
+        if got == want:
+            passed += 1
+        else:
+            failed += 1
+            if failed <= 10:
+                print("FAIL f32 " + h + " got " + got + " want " + want)
+    for line in fs.read_text(dir + "/golden_dec.txt").split("\n"):
+        if line == "":
+            continue
+        at: int = line.find("\t")
+        got2: str = decode(line[0:at])
+        want2: str = line[at + 1:]
+        if got2 == want2:
+            passed += 1
+        else:
+            failed += 1
+            print("FAIL dec " + line[0:at] + " got " + got2 + " want " + want2)
+    # constructors inside a document
+    arr: SjVal = sj_arr()
+    sj_push(arr, sj_f32(f32_from_bits(f32_bits(1.7))))
+    sj_push(arr, sj_f32(float("nan")))
+    sj_push(arr, sj_f64(0.1))
+    if sj_dumps(arr) == "[1.7,null,0.1]":
+        passed += 1
+    else:
+        failed += 1
+        print("FAIL array " + sj_dumps(arr))
+    print("f32: passed=" + str(passed) + " failed=" + str(failed))
+    if failed > 0 or passed == 0:
+        sys.exit(1)
+
+
+main()

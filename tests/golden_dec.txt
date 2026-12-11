@@ -1,0 +1,35 @@
+{}	ok f=3fc00000 g=2.5 u=7 b=9 n=11 k=A o=None
+{"f":1}	ok f=3f800000 g=2.5 u=7 b=9 n=11 k=A o=None
+{"f":1e2}	ok f=42c80000 g=2.5 u=7 b=9 n=11 k=A o=None
+{"f":-0.1}	ok f=bdcccccd g=2.5 u=7 b=9 n=11 k=A o=None
+{"f":3.4028236e38}	ok f=7f800000 g=2.5 u=7 b=9 n=11 k=A o=None
+{"f":1e39}	ok f=7f800000 g=2.5 u=7 b=9 n=11 k=A o=None
+{"f":"x"}	err
+{"f":null}	err
+{"g":5}	ok f=3fc00000 g=5.0 u=7 b=9 n=11 k=A o=None
+{"g":1e300}	ok f=3fc00000 g=1e+300 u=7 b=9 n=11 k=A o=None
+{"g":null}	err
+{"u":65535}	ok f=3fc00000 g=2.5 u=65535 b=9 n=11 k=A o=None
+{"u":65536}	err
+{"u":-1}	err
+{"u":1.0}	err
+{"u":null}	err
+{"b":255}	ok f=3fc00000 g=2.5 u=7 b=255 n=11 k=A o=None
+{"b":256}	err
+{"b":"1"}	err
+{"n":0}	ok f=3fc00000 g=2.5 u=7 b=9 n=0 k=A o=None
+{"n":9223372036854775807}	ok f=3fc00000 g=2.5 u=7 b=9 n=9223372036854775807 k=A o=None
+{"n":-1}	err
+{"n":1.5}	err
+{"k":"a"}	ok f=3fc00000 g=2.5 u=7 b=9 n=11 k=A o=None
+{"k":"b"}	ok f=3fc00000 g=2.5 u=7 b=9 n=11 k=B o=None
+{"k":"zzz"}	ok f=3fc00000 g=2.5 u=7 b=9 n=11 k=Other o=None
+{"k":"A"}	ok f=3fc00000 g=2.5 u=7 b=9 n=11 k=Other o=None
+{"k":1}	err
+{"k":null}	err
+{"o":null}	ok f=3fc00000 g=2.5 u=7 b=9 n=11 k=A o=None
+{"o":"x"}	ok f=3fc00000 g=2.5 u=7 b=9 n=11 k=A o=Some("x")
+{"o":1}	err
+{"f":2,"g":3,"u":4,"b":5,"n":6,"k":"b","o":"s"}	ok f=40000000 g=3.0 u=4 b=5 n=6 k=B o=Some("s")
+null	err
+{"zzz":1}	ok f=3fc00000 g=2.5 u=7 b=9 n=11 k=A o=None
