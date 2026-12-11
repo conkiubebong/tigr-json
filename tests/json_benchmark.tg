@@ -1,0 +1,10 @@
+from tigr_json import parse_object
+
+
+payload: str = '{"name":"ViewBoost","count":123,"enabled":true,"nested":{"x":1,"y":[1,2,3]}}'
+total: int = 0
+for index in range(10000):
+    doc = parse_object(payload)
+    if doc.error_code == 0 and doc.integer("count", -1) == 123:
+        total += 1
+print("parsed", total)
