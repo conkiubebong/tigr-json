@@ -1,5 +1,5 @@
 //! Golden data for the f32 writer and the typed readers added in tigr-json v0.3.0, produced by
-//! serde_json 1.0.157 (zmij float printing). Not covered, by design: a `usize` above 2^63-1, a struct\n//! read from a JSON array, and a repeated field name. Usage: `cargo run -- OUT_DIR` writes golden_f32.txt and golden_dec.txt.
+//! serde_json 1.0.157 (zmij float printing). Not covered, by design: a `usize` above 2^63-1, a struct\n//! read from a JSON array. Usage: `cargo run -- OUT_DIR` writes golden_f32.txt and golden_dec.txt.
 
 use serde::Deserialize;
 
@@ -71,7 +71,7 @@ fn main() {
         "{}", "{\"f\":1}", "{\"f\":1e2}", "{\"f\":-0.1}", "{\"f\":3.4028236e38}", "{\"f\":1e39}", "{\"f\":\"x\"}", "{\"f\":null}", "{\"g\":5}", "{\"g\":1e300}", "{\"g\":null}",
         "{\"u\":65535}", "{\"u\":65536}", "{\"u\":-1}", "{\"u\":1.0}", "{\"u\":null}", "{\"b\":255}", "{\"b\":256}", "{\"b\":\"1\"}", "{\"n\":0}", "{\"n\":9223372036854775807}",
         "{\"n\":-1}", "{\"n\":1.5}", "{\"k\":\"a\"}", "{\"k\":\"b\"}", "{\"k\":\"zzz\"}", "{\"k\":\"A\"}", "{\"k\":1}", "{\"k\":null}", "{\"o\":null}", "{\"o\":\"x\"}", "{\"o\":1}",
-        "{\"f\":2,\"g\":3,\"u\":4,\"b\":5,\"n\":6,\"k\":\"b\",\"o\":\"s\"}", "null", "{\"zzz\":1}",
+        "{\"f\":2,\"g\":3,\"u\":4,\"b\":5,\"n\":6,\"k\":\"b\",\"o\":\"s\"}", "null", "{\"zzz\":1}", "{\"f\":1,\"f\":2}", "{\"zzz\":1,\"zzz\":2}", "{\"o\":null,\"o\":\"x\"}",
     ];
     let mut dec = String::new();
     for inp in inputs {

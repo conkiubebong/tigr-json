@@ -33,3 +33,6 @@
 {"f":2,"g":3,"u":4,"b":5,"n":6,"k":"b","o":"s"}	ok f=40000000 g=3.0 u=4 b=5 n=6 k=B o=Some("s")
 null	err
 {"zzz":1}	ok f=3fc00000 g=2.5 u=7 b=9 n=11 k=A o=None
+{"f":1,"f":2}	err
+{"zzz":1,"zzz":2}	ok f=3fc00000 g=2.5 u=7 b=9 n=11 k=A o=None
+{"o":null,"o":"x"}	err

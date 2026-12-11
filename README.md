@@ -17,7 +17,7 @@ Distribution `tigr-json` exposes import `tigr_json` with no Tigr module dependen
 
 ### Binary32 numbers and more typed readers (v0.3.0)
 
-`sj_f32(x)` / `sj_f32_text(x)` write an `f32` the way serde_json 1.0.157 does (shortest text that reads back as the same f32: `1.7`, `100.0`, `0.000001`, `1e-7`, `1.5e+30`; NaN and infinities are `null`); `sj_f64(x)` does the same for an `f64`. `sj_dec_f32`, `sj_dec_float`, `sj_dec_u16`, `sj_dec_u8`, `sj_dec_usize`, `sj_dec_enum` (a unit-variant enum string, with the `#[serde(other)]` fallback) and `sj_is_null` (an `Option` field that is `None`) complete the derive(Deserialize) readers. Golden data for the f32 text (4,685 values) and the readers is produced by `tests/gen_f32` (serde_json 1.0.157). Not covered by design: a `usize` above 2^63-1, a struct read from a JSON array, and a repeated field name.
+`sj_f32(x)` / `sj_f32_text(x)` write an `f32` the way serde_json 1.0.157 does (shortest text that reads back as the same f32: `1.7`, `100.0`, `0.000001`, `1e-7`, `1.5e+30`; NaN and infinities are `null`); `sj_f64(x)` does the same for an `f64`. `sj_dec_f32`, `sj_dec_float`, `sj_dec_u16`, `sj_dec_u8`, `sj_dec_usize`, `sj_dec_enum` (a unit-variant enum string, with the `#[serde(other)]` fallback) and `sj_is_null` (an `Option` field that is `None`) complete the derive(Deserialize) readers. Golden data for the f32 text (4,685 values) and the readers is produced by `tests/gen_f32` (serde_json 1.0.157). Not covered by design: a `usize` above 2^63-1, a struct read from a JSON array. `sj_dec_no_dups` rejects a repeated known field like serde (the parser records repeated keys in `SjVal.dups`).
 
 Test: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1 -BytesUtil <folder with hexcodec.tg>`.
 

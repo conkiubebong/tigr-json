@@ -35,6 +35,7 @@ def decode(text: str) -> str:
         return "err"
     d: SjDec = SjDec()
     o: SjVal = r.val
+    sj_dec_no_dups(d, o, ["f", "g", "u", "b", "n", "k", "o"])
     f: float = sj_dec_f32(d, o, "f", False, 1.5)
     g: float = sj_dec_float(d, o, "g", False, 2.5)
     u: int = sj_dec_u16(d, o, "u", False, 7)

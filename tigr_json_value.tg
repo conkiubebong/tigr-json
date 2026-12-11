@@ -42,6 +42,7 @@ class SjVal:
     items: list[SjVal]
     keys: list[str]
     ordered: bool
+    dups: list[str]
 
     def __init__(self, kind: int) -> None:
         self.kind = kind
@@ -51,6 +52,7 @@ class SjVal:
         self.items = []
         self.keys = []
         self.ordered = False
+        self.dups = []
 
 
 def sj_null() -> SjVal:
@@ -385,6 +387,8 @@ class SjParser:
             v: SjVal = self.parse_value()
             if not self.ok:
                 return sj_null()
+            if sj_find(obj, key) >= 0:
+                obj.dups.append(key)
             sj_set(obj, key, v)
             self.skip_ws()
             if self.pos >= self.n:
@@ -1077,3 +1081,12 @@ def sj_is_null(obj: SjVal, key: str) -> bool:
     """True when the member is present and JSON null (an `Option` field reading `None`)."""
     i: int = sj_find(obj, key)
     return i >= 0 and obj.items[i].kind == SJ_NULL
+
+def sj_dec_no_dups(d: SjDec, obj: SjVal, known: list[str]) -> None:
+    """serde rejects a field that appears twice ("duplicate field"); the parser keeps the last value
+    of a repeated key like serde_json's Map and records the repeated names in obj.dups. Fail when
+    one of the known fields was repeated; repeated unknown keys are ignored like serde does."""
+    for k in obj.dups:
+        for a in known:
+            if a == k:
+                d.ok = False
